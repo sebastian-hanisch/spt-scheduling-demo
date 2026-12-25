@@ -7,7 +7,8 @@ Erstes Stück (Wurzel) der neuen **Klassische-Scheduling-Theorie-Linie** der "Ko
 **einer** Maschine, Ziel ist die Summe der Fertigstellungszeiten $\sum C_j$ zu minimieren ($1||\sum C_j$ in der
 α|β|γ-Notation der Scheduling-Literatur).
 
-**Einordnung in die Linie:** SPT (Shortest Processing Time first, Smith 1956) ist der einfachste Fall der ganzen
+**Einordnung in die Linie:** SPT (Shortest Processing Time first; der Ursprung der Regel ist nach Lenstra und Shmoys, *Elements of
+Scheduling*, Kap. 4, arXiv 2001.06005, unbekannt, W. E. Smith zeigte 1956 die allgemeinere Verhältnisregel für gewichtete Summen) ist der einfachste Fall der ganzen
 Linie – kein Suchverfahren, keine Heuristik, sondern eine **bewiesen optimale** Regel: einfach aufsteigend nach
 Bearbeitungszeit sortieren. Jedes Folgestück hebt genau EINE Annahme dieses Beweises auf: Fristen statt keiner
 Fristen (EDD, Moore-Hodgson), Gewichte statt Gleichgewichtung (WSPT), mehrere statt einer Maschine (Johnson-Regel,
@@ -30,8 +31,8 @@ längste-zuerst-Reihenfolge (LPT) im Mittel **97.6 %** und eine zufällige Reihe
 wird schnell unpraktikabel: bei 9 Aufträgen braucht sie bereits über eine Sekunde, SPT bleibt bei rund 0,005 ms –
 $n!$ wächst schneller als jede Potenz von $n$, $n \log n$ ist dagegen praktisch flach.
 **Der ehrliche Bruch:** sobald Rüstzeiten zwischen Auftragsfamilien dazukommen (Vehikel Werkstatt/Logistik), setzt
-der Beweis nicht mehr – SPT (das die Rüstzeiten weiterhin ignoriert) liegt messbar über dem echten Optimum, und
-der Abstand wächst mit der Rüstzeit (0 % bei 0 Minuten, **28.9 %** bei 60 Minuten je Familienwechsel).
+der Beweis nicht mehr – SPT (das die Rüstzeiten weiterhin ignoriert) liegt im Mittel über dem echten Optimum, und
+der mittlere Abstand wächst mit der Rüstzeit (0 % bei 0 Minuten, **28.9 %** bei 60 Minuten je Familienwechsel; 8 Aufträge, 3 Familien, 5 feste Instanzen).
 
 | Frage | Ergebnis (feste Instanzen mit den Zufalls-Seeds 100000–100004; Bezug je Zeile in der Zeile genannt) |
 |---|---|
@@ -63,7 +64,7 @@ selbst ist deterministisch).
 ## Die zwei Vehikel (gelten für die ganze Linie)
 
 - **Neutral** (`spt_scenario.py`): $n$ Aufträge mit Bearbeitungszeit $p_j \sim U(1, 100)$; Fälligkeit $d_j$ nach
-  dem literaturüblichen TF/RDD-Schema (Tardiness-Faktor, Range der Fälligkeiten) und Gewicht $w_j \in \{1,2,4\}$
+  dem TF/RDD-Schema (Tardiness-Faktor, Range der Fälligkeiten) und Gewicht $w_j \in \{1,2,4\}$
   sind für Folgestücke vorbereitet, in diesem Stück unbenutzt.
 - **Werkstatt/Logistik** (`spt_scenario_logistik.py`): dieselben Bearbeitungszeiten/Fälligkeiten/Gewichte, aber
   jeder Auftrag gehört zu einer Familie; ein Familienwechsel kostet eine feste Rüstzeit (dieselbe Idee wie die
@@ -90,10 +91,10 @@ selbst ist deterministisch).
   zum echten Optimum klein (1.6 % bei 5 Minuten), wächst aber deutlich mit der Rüstzeit (28.9 % bei 60 Minuten) –
   und einzelne Instanzen liegen noch höher (bis über 50 % im Einzelfall bei hohen Rüstzeiten, siehe Test). SPT
   bleibt also kein sicherer Ersatz für ein Verfahren, das Rüstzeiten selbst mit optimiert.
-- **Die Vollaufzählung ist die einzige echte Gegenprobe**, aber praktisch nur bis $n \approx 9$ nutzbar – ab dort
-  vertraut die Demo dem Beweis (Vertauschungsargument) statt einer weiteren Vollaufzählung. Das ist Absicht:
-  jede andere Konzepte-Linie dieser Website macht denselben Wechsel von "gegen Brute-Force geprüft" zu
-  "dem Beweis vertraut" ab einer bestimmten Größe.
+- **Die Vollaufzählung in der App reicht nur bis $n \approx 9$** – darüber zeigt die App keine Gegenprobe und stützt sich
+  auf den Beweis (Vertauschungsargument). Die Tests (`tests/test_oracle_spt.py`) vergleichen auf kleinen Instanzen
+  ($n \le 6$) zusätzlich mit der geschlossenen Formel $\sum_k (n-k+1)\,p_{(k)}$ (Zeiten aufsteigend nummeriert) und, mit
+  Rüstzeiten, die Vollaufzählung mit einer Held-Karp-Rechnung.
 - **Synthetische Instanzen:** Bearbeitungszeiten gleichverteilt, Fälligkeiten nach dem TF/RDD-Schema, keine
   Präzedenzen, ein Auftrag = eine Operation. Zeiten hängen vom Rechner ab, nur die Größenordnung zählt.
 

@@ -69,7 +69,7 @@ with st.expander("💬 In einfachen Worten"):
         """
 Stellen Sie sich eine Maschine vor, die Aufträge nacheinander bearbeitet, jeden mit einer eigenen Bearbeitungszeit. Wer hinten steht, wartet auf alle davor. Die Regel **SPT** ordnet die Aufträge einfach nach ihrer Dauer, den kürzesten zuerst. Dann ist die durchschnittliche Zeit bis zur Fertigstellung am kleinsten, und keine andere Reihenfolge schafft das besser.
 
-Der Grund ist ein Tauschargument: Steht irgendwo ein langer Auftrag vor einem kurzen, gewinnt der kurze durch das Vertauschen mehr, als der lange verliert. Die Demo stellt SPT der Reihenfolge „längste zuerst“, dem Zufall und, bei kleinen Aufgaben, dem Durchprobieren aller Reihenfolgen gegenüber. Sobald beim Wechsel zwischen Auftragsfamilien Rüstzeit anfällt, gilt der Beweis nicht mehr, und SPT ist messbar schlechter als die tatsächlich beste Reihenfolge.
+Der Grund ist ein Tauschargument: Steht irgendwo ein langer Auftrag vor einem kurzen, gewinnt der kurze durch das Vertauschen mehr, als der lange verliert. Die Demo stellt SPT der Reihenfolge „längste zuerst“, dem Zufall und, bei kleinen Aufgaben, dem Durchprobieren aller Reihenfolgen gegenüber. Sobald beim Wechsel zwischen Auftragsfamilien Rüstzeit anfällt, gilt der Beweis nicht mehr, und SPT kann schlechter sein als die tatsächlich beste Reihenfolge; wie groß der Abstand im Mittel über feste Testaufgaben ist, misst die Demo.
 
 [Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/spt-reihenfolge-erklaert.html)
         """
@@ -173,7 +173,7 @@ elif step == 2:
     gap_note = " Lücken zwischen Balken sind Rüstzeit bei einem Familienwechsel." if vehicle == "logistik" else ""
     st.caption(f"Jeder Balken ist ein Auftrag; die Höhe der Maschinenzeile bleibt gleich, nur die Breite (Bearbeitungszeit) und die Reihenfolge ändern sich.{gap_note}")
 else:
-    st.caption(f"SPT: Σ Fertigstellungszeiten {_fmt_int(a.spt.total)}. LPT: {_fmt_int(a.lpt.total)} ({a.gap_lpt:.1f} % mehr).")
+    st.caption(f"SPT: Σ Fertigstellungszeiten {_fmt_int(a.spt.total)}. LPT: {_fmt_int(a.lpt.total)} ({a.gap_lpt:+.1f} % gegenüber SPT).")
 
 st.markdown("---")
 
@@ -184,8 +184,10 @@ vehicle_note = " Auf dem Werkstatt/Logistik-Vehikel zählt die Rüstzeit beim Fa
 st.caption(f"**Abstand:** Σ Fertigstellungszeiten einer Reihenfolge gegenüber SPT in Prozent. SPT selbst ist deterministisch (kein Zufall im Kern) - nur die Zufalls-Vergleichsreihenfolge streut.{vehicle_note}")
 m1, m2, m3, m4 = st.columns(4)
 m1.metric("SPT (Σ Fertigstellungen)", _fmt_int(a.spt.total), help="Die Zielgröße: Summe aller Fertigstellungszeiten in SPT-Reihenfolge, auf dem gewählten Vehikel.")
-m2.metric("LPT (längste zuerst)", f"+{a.gap_lpt:.1f} %", delta_color="off", help="Das genaue Gegenteil von SPT - so schlecht kann eine Reihenfolge werden.")
-m3.metric(f"Zufällige Reihenfolge (Mittel über {a.random_runs})", f"+{a.gap_random:.1f} %", delta_color="off", help="Mittel über mehrere zufällige Reihenfolgen derselben Instanz.")
+proof_holds = vehicle == "neutral" or int(setup_time) == 0
+m2.metric("LPT (längste zuerst)", f"{a.gap_lpt:+.1f} %", delta_color="off",
+          help="Das genaue Gegenteil von SPT - so schlecht kann eine Reihenfolge werden." if proof_holds else "Das genaue Gegenteil von SPT: die längsten Aufträge zuerst.")
+m3.metric(f"Zufällige Reihenfolge (Mittel über {a.random_runs})", f"{a.gap_random:+.1f} %", delta_color="off", help="Mittel über mehrere zufällige Reihenfolgen derselben Instanz.")
 if a.optimal is not None:
     m4.metric("Vollaufzählung (Gegenprobe)", "trifft SPT exakt" if a.spt_matches_optimum else "WEICHT AB", delta_color="off",
               help=f"Alle {n_jobs}! Reihenfolgen durchprobiert (auf dem gewählten Vehikel) - unabhängige Bestätigung bzw. Gegenprobe.")
@@ -198,9 +200,12 @@ if a.optimal is not None and not a.spt_matches_optimum:
     else:
         gap = 100.0 * (a.spt.total - a.optimal.total) / a.optimal.total
         st.warning(f"⚠️ SPT ist hier NICHT mehr optimal: {gap:.1f} % über dem echten Optimum MIT Rüstzeiten. Der Beweis oben setzt keine Rüstzeiten voraus - siehe 🚧 unten.")
+elif proof_holds:
+    st.success(f"✅ Die schlechteste Reihenfolge (LPT) liegt {a.gap_lpt:.1f} % über SPT und eine zufällige Reihenfolge {a.gap_random:.1f} % - bei dieser Zielfunktion ist SPT beweisbar die beste überhaupt.")
+elif a.optimal is not None:
+    st.success(f"✅ Abstand zu SPT: längste zuerst (LPT) {a.gap_lpt:+.1f} %, zufällige Reihenfolge {a.gap_random:+.1f} %. Bei dieser Instanz trifft SPT auch mit Rüstzeiten das Optimum; garantiert ist das mit Rüstzeiten nicht.")
 else:
-    tail = " (auch mit Rüstzeiten - bei dieser Instanz trifft SPT trotzdem das Optimum, das ist nicht garantiert)" if vehicle == "logistik" and a.optimal is not None else ""
-    st.success(f"✅ Die schlechteste Reihenfolge (LPT) liegt {a.gap_lpt:.1f} % über SPT und eine zufällige Reihenfolge {a.gap_random:.1f} % - bei dieser Zielfunktion ist SPT beweisbar die beste überhaupt{tail}.")
+    st.info(f"Abstand zu SPT: längste zuerst (LPT) {a.gap_lpt:+.1f} %, zufällige Reihenfolge {a.gap_random:+.1f} %. Mit Rüstzeiten gilt der Beweis nicht; ob SPT hier optimal ist, prüft die App nur bis n ≤ {C.BRUTE_FORCE_MAX_N}.")
 
 st.markdown("---")
 
@@ -257,7 +262,7 @@ st.markdown(
     """
 | Annahme | Was passiert, wenn sie verletzt ist | Wer setzt an |
 |---|---|---|
-| **Die Bearbeitungszeit hängt nicht von der Reihenfolge ab** | Sobald Rüstzeiten zwischen Auftragsfamilien dazukommen (Vehikel „Werkstatt/Logistik“), ist SPT nicht mehr beweisbar optimal - der Abstand zum echten Optimum wächst mit der Rüstzeit (siehe Experiment oben). | Kein direkter Nachfolger in dieser Linie; dieselbe Familie von Problemen wie ATCS in `warehouse-transfer-demo` |
+| **Die Bearbeitungszeit hängt nicht von der Reihenfolge ab** | Sobald Rüstzeiten zwischen Auftragsfamilien dazukommen (Vehikel „Werkstatt/Logistik“), ist SPT nicht mehr beweisbar optimal - im Experiment oben sieht man den mittleren Abstand zum echten Optimum je Rüstzeit. | Kein direkter Nachfolger in dieser Linie; dieselbe Familie von Problemen wie ATCS in `warehouse-transfer-demo` |
 | **Alle Aufträge sind gleich wichtig** | Mit unterschiedlichen Gewichten ist SPT nicht mehr optimal - die richtige Regel gewichtet Bearbeitungszeit UND Gewicht. | **WSPT / Smith's Rule** (Folgestück) |
 | **Es gibt keine Fristen** | Fristen ändern die Zielfunktion komplett - „möglichst früh fertig“ wird zu „möglichst wenige/kurze Verspätungen“. | **EDD, Moore-Hodgson** (Folgestücke) |
 | **Es gibt nur eine Maschine** | Mit mehreren Maschinen wird aus einer Sortierfrage eine Zuordnungs- UND Reihenfolgefrage. | **Johnson-Regel (2 Maschinen), LPT (parallele Maschinen), Job Shop** (Folgestücke) |
@@ -316,7 +321,7 @@ Aufträge gleicher Bearbeitungszeit ändern beim Vertauschen nichts, deshalb sin
 Für $n \le 9$ zusätzlich die Vollaufzählung aller $n!$ Reihenfolgen als unabhängige Gegenprobe.
 
 **Grenzen.** (1) Rüstzeiten zwischen Auftragsfamilien verletzen die Voraussetzung „Bearbeitungszeit hängt nicht
-von der Reihenfolge ab“ - SPT bleibt dann nur noch eine gute Heuristik, kein Beweis mehr (Vehikel B). (2) Ohne
+von der Reihenfolge ab“ - SPT ist dann nur noch eine Heuristik ohne Optimalitätsbeweis (Vehikel B). (2) Ohne
 Gewichte/Fristen ist die Zielfunktion die einfachste ihrer Art - jedes Folgestück verallgemeinert genau eine
 dieser Annahmen.
 

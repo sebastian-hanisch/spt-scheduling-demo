@@ -85,4 +85,4 @@ def test_spt_on_the_logistik_vehicle_can_be_strictly_worse_than_the_true_optimum
     """Die zentrale Vehikel-B-Aussage: SPT bleibt hier NICHT beweisbar optimal - das ist ein echter Befund, kein
     Dekor."""
     row = ev.setup_gap(setup_time=60)
-    assert row["gap_max"] > 1.0
+    assert row["gap_max"] > 50.0                                   # README: "bis über 50 % im Einzelfall"

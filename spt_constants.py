@@ -47,5 +47,5 @@ PRESET_HELP = {
     "Kleine Instanz (Brute-Force sichtbar)": f"{BRUTE_FORCE_MAX_N} Aufträge: hier läuft die Vollaufzählung aller {BRUTE_FORCE_MAX_N}! Reihenfolgen live mit - SPT trifft auf jeder getesteten Instanz exakt das Minimum.",
     "Große Instanz (Skalierung)": f"{N_MAX} Aufträge: SPT bleibt weiterhin beweisbar optimal und braucht nur eine Sortierung (O(n log n)) - eine Vollaufzählung wäre bei dieser Größe aussichtslos.",
     "Werkstatt/Logistik-Vehikel": "Dieselben Aufträge, aber in Familien mit Rüstzeit beim Wechsel - SPT kennt diese Rüstzeiten nicht und bleibt dadurch nicht mehr beweisbar optimal.",
-    "Hohe Rüstlast (Werkstatt)": f"Rüstzeit {SETUP_TIME_MAX} Minuten je Familienwechsel: SPT (ignoriert Rüstzeiten) liegt messbar über dem echten Optimum - der Abstand wächst mit der Rüstzeit.",
+    "Hohe Rüstlast (Werkstatt)": f"Rüstzeit {SETUP_TIME_MAX} Minuten je Familienwechsel. In einer festen Messung (8 Aufträge, 3 Familien, Mittel über 5 Instanzen) liegt SPT, das Rüstzeiten ignoriert, bei 60 Minuten 28,9 % über dem echten Optimum; die Voreinstellung selbst hat 20 Aufträge, dafür bestimmt die App kein Optimum.",
 }

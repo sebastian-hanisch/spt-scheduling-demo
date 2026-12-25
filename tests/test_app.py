@@ -150,3 +150,25 @@ def test_footer_and_grenzen_are_present():
     assert any("Diese Demo ist Teil des Portfolios von [Sebastian Hanisch](https://sebastianhanisch.net)" in c.value for c in at.caption)
     assert any("Wo die Annahmen enden" in s.value for s in at.subheader)
     assert any("hängt nicht von der Reihenfolge ab" in m.value for m in at.markdown)
+
+
+@pytest.mark.parametrize("n", [C.BRUTE_FORCE_MAX_N, C.DEFAULT_N])
+def test_with_setup_times_no_box_claims_that_spt_is_provably_best(n):
+    """Mit Rüstzeiten gilt der Vertauschungsbeweis nicht: keine Meldung darf SPT dann als beweisbar beste Reihenfolge ausgeben,
+    weder bei n <= 9 (Vollaufzählung läuft mit) noch darüber (Optimum unbekannt)."""
+    at = _run(n_slider=n, vehicle_radio="logistik", setup_time_slider=C.DEFAULT_SETUP_TIME)
+    _ok(at)
+    boxes = [b.value for b in list(at.success) + list(at.info) + list(at.warning)]
+    assert not any("beweisbar die beste" in b for b in boxes), boxes
+    assert "so schlecht kann eine Reihenfolge werden" not in next(m.help for m in at.metric if m.label == "LPT (längste zuerst)")
+
+
+def test_negative_gaps_are_shown_with_a_minus_sign_and_never_as_more():
+    """Mit Rüstzeiten kann SPT schlechter sein als LPT und als der Zufall (5 Aufträge, Seed 41, 60 Minuten, 2 Familien):
+    die Abstände sind dann negativ und dürfen nicht als „+-8,3 %“ oder „-6,5 % mehr“ erscheinen."""
+    at = _run(spt_step=3, n_slider=5, seed_input=41, chain_seed_input=1, vehicle_radio="logistik", setup_time_slider=60, n_families_slider=2)
+    _ok(at)
+    assert _metric(at, "Zufällige Reihenfolge (Mittel über 20)") == "-8.3 %"
+    assert _metric(at, "LPT (längste zuerst)") == "-6.5 %"
+    step_caption = next(c.value for c in at.caption if c.value.startswith("SPT: Σ Fertigstellungszeiten"))
+    assert "(-6.5 % gegenüber SPT)" in step_caption, step_caption
